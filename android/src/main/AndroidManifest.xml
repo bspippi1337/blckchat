@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- SMS Alpha requests no INTERNET, SEND_SMS, or READ_SMS permissions. -->
+    <!-- Optional user-started Wi-Fi/mDNS pairing requires local socket access.
+         Carrier SMS still uses ACTION_SENDTO and needs no SMS permissions.
+         INTERNET is an Android normal permission: it is not scoped to LAN. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <uses-feature android:name="android.hardware.wifi" android:required="false"/>
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>
     <application android:label="BLCKCHAT 42" android:icon="@drawable/blck_logo"
         android:roundIcon="@drawable/blck_logo"
