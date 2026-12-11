@@ -187,8 +187,7 @@ public final class WifiPairing {
                         synchronized(WifiPairing.this){pending.remove(info.getServiceName());}
                     }
                     @Override public void onServiceResolved(NsdServiceInfo found) {
-                        if(!running || accepted || found.getHost()==null ||
-                           found.getPort()<1)return;
+                        if(!running || accepted || found.getPort()<1)return;
                         new Thread(()->requestPublicKey(found),
                             "blckchat-local-pair-client").start();
                     }
@@ -218,7 +217,6 @@ public final class WifiPairing {
             try {
                 Socket client=server.accept();
                 client.setSoTimeout(2400);
-                client.setSoLinger(true,0);
                 try {
                     BufferedWriter out=new BufferedWriter(new OutputStreamWriter(
                         client.getOutputStream(),StandardCharsets.US_ASCII));
@@ -251,9 +249,36 @@ public final class WifiPairing {
         return code;
     }
 
+    private InetAddress resolvedIpv4(NsdServiceInfo peer) {
+        if(android.os.Build.VERSION.SDK_INT>=34) {
+            for(InetAddress host:peer.getHostAddresses()) {
+                if(host instanceof Inet4Address)return host;
+            }
+        }
+        InetAddress fallback=peer.getHost();
+        return fallback instanceof Inet4Address?fallback:null;
+    }
+
+    private void bindWifi(Socket outgoing) throws Exception {
+        ConnectivityManager cm=(ConnectivityManager)context.getSystemService(
+            Context.CONNECTIVITY_SERVICE);
+        for(Network net:cm.getAllNetworks()) {
+            NetworkCapabilities caps=cm.getNetworkCapabilities(net);
+            if(caps!=null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                net.bindSocket(outgoing);
+                return;
+            }
+        }
+        throw new IllegalStateException("Ingen aktiv Wi-Fi-forbindelse");
+    }
+
     private void requestPublicKey(NsdServiceInfo peer) {
         try(Socket connection=new Socket()) {
-            connection.connect(new InetSocketAddress(peer.getHost(),peer.getPort()),2500);
+            InetAddress ip=resolvedIpv4(peer);
+            if(ip==null)throw new IllegalStateException(
+                "Wi-Fi-enheten mangler støttet IPv4-adresse");
+            bindWifi(connection);
+            connection.connect(new InetSocketAddress(ip,peer.getPort()),2500);
             connection.setSoTimeout(2400);
             BufferedReader reader=new BufferedReader(new InputStreamReader(
                 connection.getInputStream(),StandardCharsets.US_ASCII));
