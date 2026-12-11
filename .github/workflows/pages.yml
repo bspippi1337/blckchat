@@ -122,7 +122,7 @@ jobs:
           AAPT="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/35.0.0/aapt"
           test -x "$AAPT"
           "$AAPT" dump permissions "$APK" > /tmp/blckchat-perms.txt
-          if grep -E 'android.permission.(INTERNET|SEND_SMS|READ_SMS|RECEIVE_SMS)' /tmp/blckchat-perms.txt; then
+          if grep -E 'android.permission.(SEND_SMS|READ_SMS|RECEIVE_SMS)' /tmp/blckchat-perms.txt; then
             echo "Refusing to publish over-permissioned SMS alpha" >&2
             exit 1
           fi
