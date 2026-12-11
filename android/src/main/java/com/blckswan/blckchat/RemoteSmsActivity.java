@@ -136,7 +136,8 @@ public final class RemoteSmsActivity extends Activity {
     }
     private void showUnsupported(Exception ex){
         TextView t=label("BLCKCHAT 42\n\nSMS-kryptering kunne ikke startes. "
-            +"Android 12+ med tilgjengelig sikker nøkkellagring er påkrevd.\n\n"
+            +"Android 8+ med fungerende Android Keystore er påkrevd. "
+            +"Prøv KRYPTO-SELVTEST når appen kan startes.\n\n"
             +ex.getClass().getSimpleName()+": "+ex.getMessage(),17,FG,false);
         t.setPadding(dp(25),dp(35),dp(25),dp(25));
         t.setBackgroundColor(BG);setContentView(t);
@@ -163,13 +164,18 @@ public final class RemoteSmsActivity extends Activity {
         gap(title,19);
         paragraph("Ekte krypterte meldinger over operatørens SMS-nett. "
             +"Ingen felles Wi-Fi, GitHub-innlogging eller server.",13);
-        status=label("Nøkkelen din lagres lokalt i Android Keystore.",12,accent,false);
+        status=label(android.os.Build.VERSION.SDK_INT>=31
+            ?"ECDH-identitet beskyttes av Android Keystore."
+            :"Android 8–11: ECDH-nøkkelen lagres AES-GCM-kryptert med Android Keystore. "
+             +"Ikke samme nøkkelisoleringsnivå som Android 12+.",12,accent,false);
         status.setPadding(dp(14),dp(13),dp(14),dp(13));
         status.setBackground(panel(PANEL,12));gap(status,18);
         gap(action("KJØR KRYPTO-SELVTEST PÅ DENNE TELEFONEN",false,
             v->selfTest()),10);
-        paragraph("TESTVERSJON: Begge trenger Android 12+. Dette er en eksperimentell "
-            +"parvis kryptert SMS-chat, ikke sikkerhetsrevidert eller Signal-ekvivalent. "
+        paragraph("TESTVERSJON: Android 8+ støttes med to nøkkelmodeller. "
+            +"Android 12+ tilbyr direkte ECDH i Keystore; Android 8–11 "
+            +"bruker en Keystore-kryptert privat ECDH-nøkkel som er i appminnet under bruk. "
+            +"Ikke sikkerhetsrevidert eller Signal-ekvivalent. "
             +"SMS-operatøren ser hvem som sender til hvem.",15);
 
         TextView pairing=label("01 / KOBLE SAMMEN TO TELEFONER",18,FG,true);
