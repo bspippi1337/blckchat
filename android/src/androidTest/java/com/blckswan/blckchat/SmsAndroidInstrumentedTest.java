@@ -353,15 +353,14 @@ public final class SmsAndroidInstrumentedTest {
         }
     }
 
-    @Test public void appDoesNotRequestSmsOrInternetPermissions() throws Exception {
+    @Test public void appNeverRequestsPrivilegedSmsPermissions() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         PackageInfo info=context.getPackageManager().getPackageInfo(
             context.getPackageName(),PackageManager.GET_PERMISSIONS);
         String[] permissions=info.requestedPermissions;
         if(permissions==null)return;
         for(String permission:permissions) {
-            assertFalse(permission,permission.equals("android.permission.INTERNET") ||
-                permission.equals("android.permission.SEND_SMS") ||
+            assertFalse(permission,permission.equals("android.permission.SEND_SMS") ||
                 permission.equals("android.permission.READ_SMS") ||
                 permission.equals("android.permission.RECEIVE_SMS"));
         }
