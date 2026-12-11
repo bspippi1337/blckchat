@@ -199,23 +199,25 @@ public final class SmsIdentityStore {
 
     private static void checkPair(PrivateKey privateKey,ECPublicKey pub)
         throws Exception {
+        // Check both ECDH sides against an independent ephemeral key pair.
+        // This catches restored/corrupted mismatched public-private pairs.
         KeyPairGenerator generator=KeyPairGenerator.getInstance("EC");
         generator.initialize(new ECGenParameterSpec("secp256r1"));
-        PublicKey randomPeer=generator.generateKeyPair().getPublic();
+        KeyPair probe=generator.generateKeyPair();
         KeyAgreement left=KeyAgreement.getInstance("ECDH");
         left.init(privateKey);
-        left.doPhase(randomPeer,true);
-        // This check confirms decode and curve agreement; actual
-        // pair matching is validated on device by interoperable ECDH tests.
-        byte[] shared=left.generateSecret();
+        left.doPhase(probe.getPublic(),true);
+        byte[] a=left.generateSecret();
+        KeyAgreement right=KeyAgreement.getInstance("ECDH");
+        right.init(probe.getPrivate());
+        right.doPhase(pub,true);
+        byte[] b=right.generateSecret();
         try {
-            if(shared.length!=32)
-                throw new SecurityException("Ugyldig ECDH-identitet");
-            if(!pub.getParams().getOrder().equals(
-                ((ECPublicKey)randomPeer).getParams().getOrder()))
-                throw new SecurityException("Ugyldig P-256 offentlig nøkkel");
+            if(a.length!=32 || !java.security.MessageDigest.isEqual(a,b))
+                throw new SecurityException("Gjenopprettet EC-nøkkelpar stemmer ikke");
         }finally {
-            Arrays.fill(shared,(byte)0);
+            Arrays.fill(a,(byte)0);
+            Arrays.fill(b,(byte)0);
         }
     }
 
