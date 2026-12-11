@@ -23,11 +23,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * No-Wi-Fi SMS-first Android alpha. Uses C11 transport framing; device
- * identity/ECDH/AEAD delegated to Android's reviewed security providers.
- * DOES NOT use SEND_SMS, READ_SMS, internet, or a local LAN server.
- * SMS messages are composed with Android's system SMS app. Incoming
- * messages are imported explicitly via paste or ACTION_SEND share text.
+ * SMS-first Android alpha with OPTIONAL one-time Wi-Fi key pairing.
+ * SMS transport remains manual and works without shared Wi-Fi.
+ * The temporary local server exposes only our public pairing key.
+ * No SEND_SMS, READ_SMS or RECEIVE_SMS permission is requested.
  */
 public final class RemoteSmsActivity extends Activity {
     static { System.loadLibrary("blcknative"); }
@@ -43,6 +42,8 @@ public final class RemoteSmsActivity extends Activity {
     private SmsFrameInbox inbox;
     private SmsDraftStore drafts;
     private SmsLocalHistory history;
+    private WifiPairing wifiPairing;
+    private TextView wifiPairingStatus;
     private LinearLayout body;
     private EditText phone,peerCode,outgoing,incoming;
     private TextView status,fingerprint,decrypted;
@@ -181,6 +182,17 @@ public final class RemoteSmsActivity extends Activity {
         TextView pairing=label("01 / KOBLE SAMMEN TO TELEFONER",18,FG,true);
         gap(pairing,30);
         phone=input("MOTTAKERS MOBILNUMMER","+47…",false);
+        gap(label("VALGFRITT · AUTOMATISK FØRSTEGANGSPARING PÅ WI-FI",
+            12,accent,true),19);
+        paragraph("Åpne denne appen på begge telefonene og trykk "
+            +"«FINN ENHET» mens begge er tilkoblet samme Wi-Fi. "
+            +"Offentlige nøkler utveksles uten SMS, men du må fremdeles "
+            +"sammenligne sikkerhetskoden før meldinger kan sendes.",9);
+        gap(action("FINN BLCKCHAT PÅ SAMME WI-FI",true,v->startWifiPairing()),13);
+        gap(action("STOPP WI-FI-SØK",false,v->stopWifiPairing()),7);
+        wifiPairingStatus=label("Wi-Fi-hurtigparing er avslått.",12,SUB,false);
+        gap(wifiPairingStatus,8);
+        gap(label("ELLER · UTEN FELLES WI-FI",12,accent,true),24);
         gap(action("SEND MIN OFFENTLIGE NØKKEL VIA SMS",true,v->sendKey()),14);
         paragraph("Mottakeren åpner SMS-en, kopierer hele BC42K-koden og "
             +"limer den inn i BLCKCHAT. Deretter sender mottakeren sin egen kode tilbake.",10);
@@ -434,6 +446,83 @@ public final class RemoteSmsActivity extends Activity {
             throw new IllegalStateException("Ingen SMS-app er tilgjengelig",ex);
         }
     }
+    private void startWifiPairing(){
+        if(wifiPairing!=null){
+            wifiPairingStatus.setText("Wi-Fi-søk pågår allerede.");
+            return;
+        }
+        if(crypto==null){
+            status("Kryptografisk nøkkel er ikke tilgjengelig.");
+            return;
+        }
+        try{
+            WifiPairing pair=new WifiPairing(this,crypto.myPairingCode(),
+                new WifiPairing.Listener(){
+                    @Override public void onStatus(String message){
+                        runOnUiThread(()->{
+                            if(wifiPairing==pairHolder[0] && wifiPairingStatus!=null)
+                                wifiPairingStatus.setText(message);
+                        });
+                    }
+                    @Override public void onPublicKey(String code){
+                        runOnUiThread(()->{
+                            if(isFinishing() || wifiPairing==null)return;
+                            try{
+                                crypto.importPairingCode(code);
+                                peerCode.setText(code);
+                                updatePairing();
+                                wifiPairingStatus.setText(
+                                    "Enhet funnet! Offentlig nøkkel importert, men IKKE verifisert. "
+                                    +"Sammenlign sikkerhetskoden på begge skjermer.");
+                                status("Wi-Fi-utveksling klar. Bekreft sikkerhetskoden "
+                                    +"på begge telefonene, aldri automatisk.");
+                            }catch(Exception exception){
+                                wifiPairingStatus.setText("Nøkkel ble ikke importert: "
+                                    +exception.getMessage());
+                            }
+                        });
+                    }
+                    @Override public void onError(String message){
+                        runOnUiThread(()->{
+                            if(wifiPairingStatus!=null)wifiPairingStatus.setText(message);
+                        });
+                    }
+                });
+            pairHolder[0]=pair;
+            wifiPairing=pair;
+            wifiPairingStatus.setText("Starter lokal Wi-Fi-søk …");
+            new Thread(()->{
+                try{pair.start();}
+                catch(Exception e){
+                    pair.stop();
+                    runOnUiThread(()->{
+                        if(wifiPairing==pair){
+                            wifiPairing=null;
+                            wifiPairingStatus.setText("Kunne ikke starte Wi-Fi-paring: "
+                                +e.getMessage());
+                        }
+                    });
+                }
+            },"blckchat-wifi-pair-starter").start();
+        }catch(Exception ex){showFailure(ex);}
+    }
+
+    private final WifiPairing[] pairHolder=new WifiPairing[1];
+
+    private void stopWifiPairing(){
+        WifiPairing pair=wifiPairing;
+        wifiPairing=null;
+        pairHolder[0]=null;
+        if(pair!=null)pair.stop();
+        if(wifiPairingStatus!=null)
+            wifiPairingStatus.setText("Wi-Fi-søk stoppet. SMS-paring er fortsatt tilgjengelig.");
+    }
+
+    @Override protected void onStop(){
+        stopWifiPairing();
+        super.onStop();
+    }
+
     private void sendKey(){
         try{
             String publicCode=crypto.myPairingCode();
@@ -451,9 +540,10 @@ public final class RemoteSmsActivity extends Activity {
     private void importKey(){
         try{
             String raw=peerCode.getText().toString().trim();
-            int at=raw.indexOf("BC42K|1|");
-            if(at>0)raw=raw.substring(at).split("\\s",2)[0];
-            crypto.importPairingCode(raw);
+            String parsed=WifiPairing.keyFromInvitation(raw);
+            if(parsed==null)throw new IllegalArgumentException(
+                "Lim inn BC42K-koden eller hele join.html#k=-lenken.");
+            crypto.importPairingCode(parsed);
             status("Nøkkelen er importert. Ring mottakeren og sammenlign sikkerhetskoden.");
             updatePairing();
         }catch(Exception ex){showFailure(ex);}
@@ -633,21 +723,26 @@ public final class RemoteSmsActivity extends Activity {
             }).show();
     }
     private void receiveIntent(Intent intent){
-        if(intent==null)return;
+        if(intent==null || peerCode==null)return;
         if(Intent.ACTION_VIEW.equals(intent.getAction())){
             Uri link=intent.getData();
-            if(link!=null && "blckchat".equals(link.getScheme()) &&
+            if(link==null)return;
+            String code;
+            if("blckchat".equals(link.getScheme()) &&
                 "pair".equals(link.getHost())){
                 String key=link.getQueryParameter("k");
-                if(key!=null && key.matches("[A-Za-z0-9_-]{100,160}")){
-                    peerCode.setText("BC42K|1|"+key);
-                    status("Nøkkelen fra invitasjonen er fylt inn. Trykk IMPORTER OFFENTLIG NØKKEL.");
-                }
+                code=key==null?null:"BC42K|1|"+key;
+            }else {
+                code=WifiPairing.keyFromInvitation(link.toString());
+            }
+            if(WifiPairing.isPublicKeyCode(code)){
+                peerCode.setText(code);
+                status("Offentlig nøkkel fra lenken er fylt inn. Trykk IMPORTER.");
             }
             return;
         }
         if(!Intent.ACTION_SEND.equals(intent.getAction()) ||
-            !("text/plain".equals(intent.getType())))return;
+            !"text/plain".equals(intent.getType()))return;
         CharSequence shared=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
         if(shared==null)return;
         String text=shared.toString().trim();
@@ -655,10 +750,12 @@ public final class RemoteSmsActivity extends Activity {
         if(text.startsWith("BC42|1|")){
             incoming.setText(text);
             status("SMS-tekst importert. Trykk Dekrypter når du har verifisert kontakten.");
-        }else if(text.contains("BC42K|1|")){
-            int i=text.indexOf("BC42K|1|");
-            peerCode.setText(text.substring(i).split("\\s",2)[0]);
-            status("Offentlig nøkkel importert som utkast. Trykk Importer.");
+            return;
+        }
+        String key=WifiPairing.keyFromInvitation(text);
+        if(key!=null){
+            peerCode.setText(key);
+            status("Invitasjon fra SMS er fylt inn. Trykk IMPORTER OFFENTLIG NØKKEL.");
         }
     }
 }
