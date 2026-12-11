@@ -13,6 +13,64 @@ import static org.junit.Assert.*;
 /** Emulator/device smoke coverage. No SMS is sent or any phone contacted. */
 @RunWith(AndroidJUnit4.class)
 public final class SmsAndroidInstrumentedTest {
+    private static String repeated(char ch,int count) {
+        char[] chars=new char[count];
+        Arrays.fill(chars,ch);
+        return new String(chars);
+    }
+
+    @Test public void identityPersistsAndSupportsLegacyHuaweiApi29() throws Exception {
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SmsIdentityStore first=new SmsIdentityStore(app);
+        String fingerprint=SmsE2ee.encode(first.publicKey().getEncoded());
+        SmsIdentityStore reopened=new SmsIdentityStore(app);
+        assertEquals("Identity must survive app restart",fingerprint,
+            SmsE2ee.encode(reopened.publicKey().getEncoded()));
+        assertEquals("Mode must match API",
+            android.os.Build.VERSION.SDK_INT>=31,
+            first.isHardwareEcdhMode());
+        if(android.os.Build.VERSION.SDK_INT<31) {
+            android.content.SharedPreferences prefs=app.getSharedPreferences(
+                "blckchat42_legacy_identity_v1",Context.MODE_PRIVATE);
+            assertTrue("Private key must be encrypted",
+                prefs.getString("sealed_private_pkcs8","").length()>80);
+            assertFalse("No raw private-key header in stored ciphertext",
+                prefs.getString("sealed_private_pkcs8","").contains("MIGH"));
+            assertEquals(12,android.util.Base64.decode(
+                prefs.getString("aes_gcm_nonce",""),
+                android.util.Base64.URL_SAFE|android.util.Base64.NO_WRAP|
+                android.util.Base64.NO_PADDING).length);
+        }
+        SmsE2ee messaging=new SmsE2ee(app);
+        messaging.runDeviceSelfTest();
+        assertEquals(fingerprint,SmsE2ee.encode(
+            new SmsIdentityStore(app).publicKey().getEncoded()));
+    }
+
+    @Test public void legacyWrappedPrivateKeyTamperingIsRejected() throws Exception {
+        if(android.os.Build.VERSION.SDK_INT>=31)return;
+        Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SmsIdentityStore identity=new SmsIdentityStore(app);
+        String name="blckchat42_legacy_identity_v1";
+        android.content.SharedPreferences prefs=app.getSharedPreferences(
+            name,Context.MODE_PRIVATE);
+        String original=prefs.getString("sealed_private_pkcs8",null);
+        assertNotNull(original);
+        char[] modified=original.toCharArray();
+        int at=modified.length/2;
+        modified[at]=modified[at]=='A'?'B':'A';
+        assertTrue(prefs.edit().putString("sealed_private_pkcs8",
+            new String(modified)).commit());
+        try {
+            boolean rejected=false;
+            try{new SmsIdentityStore(app);}
+            catch(Exception expected){rejected=true;}
+            assertTrue("AES-GCM must reject changed private-key data",rejected);
+        }finally {
+            assertTrue(prefs.edit().putString("sealed_private_pkcs8",original).commit());
+            new SmsIdentityStore(app);
+        }
+    }
     @Test public void approvedBrandArtworkDecodesOnAndroid() {
         Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
         android.graphics.Bitmap mark=android.graphics.BitmapFactory.decodeResource(
@@ -71,7 +129,7 @@ public final class SmsAndroidInstrumentedTest {
     @Test public void replayRegistryPersistsAndRejectsDuplicates() {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SmsReplayStore first=new SmsReplayStore(context);
-        String peer="a".repeat(64);
+        String peer=repeated('a',64);
         String id="0123456789abcdef0123456789abcdef";
         // A fresh emulator run has a new DB; duplicate returns false.
         first.record(peer,id);
@@ -111,7 +169,7 @@ public final class SmsAndroidInstrumentedTest {
         SmsDraftStore store=new SmsDraftStore(context);
         store.clear();
         String phoneA="+4799999901",phoneB="+4799999902";
-        String peerA="a".repeat(64),peerB="b".repeat(64);
+        String peerA=repeated('a',64),peerB=repeated('b',64);
         String id="00112233445566778899aabbccddeeff";
         String secondId="ffeeddccbbaa99887766554433221100";
         byte[] sealed=new byte[240];
@@ -168,8 +226,8 @@ public final class SmsAndroidInstrumentedTest {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SmsLocalHistory journal=new SmsLocalHistory(context);
         journal.clear();
-        String peer="a".repeat(64);
-        String otherPeer="b".repeat(64);
+        String peer=repeated('a',64);
+        String otherPeer=repeated('b',64);
         String id="aabbccddeeff00112233445566778899";
         String secret="Test SMS 42: confidential journal entry";
         journal.add("MOTTATT",peer,id,secret);
