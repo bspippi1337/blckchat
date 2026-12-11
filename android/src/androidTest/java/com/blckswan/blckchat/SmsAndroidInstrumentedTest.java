@@ -108,18 +108,18 @@ public final class SmsAndroidInstrumentedTest {
         throws Exception {
         String code="BC42K|1|"+repeated('A',120);
         java.io.BufferedReader valid=new java.io.BufferedReader(
-            new java.io.StringReader(code+"\\n"));
+            new java.io.StringReader(code+"\n"));
         assertEquals(code,WifiPairing.readPublicKey(valid));
         boolean rejected=false;
         try {
             WifiPairing.readPublicKey(new java.io.BufferedReader(
-                new java.io.StringReader("PRIVATE_MESSAGE\\n")));
+                new java.io.StringReader("PRIVATE_MESSAGE\n")));
         }catch(SecurityException expected){rejected=true;}
         assertTrue(rejected);
         rejected=false;
         try {
             WifiPairing.readPublicKey(new java.io.BufferedReader(
-                new java.io.StringReader(repeated('A',400)+"\\n")));
+                new java.io.StringReader(repeated('A',400)+"\n")));
         }catch(SecurityException expected){rejected=true;}
         assertTrue("Oversized local public-key payload must fail closed",rejected);
     }
