@@ -456,17 +456,20 @@ public final class RemoteSmsActivity extends Activity {
             return;
         }
         try{
+            // Session-local identity prevents a delayed callback from a
+            // stopped discovery from importing the wrong public key.
+            final WifiPairing[] session=new WifiPairing[1];
             WifiPairing pair=new WifiPairing(this,crypto.myPairingCode(),
                 new WifiPairing.Listener(){
                     @Override public void onStatus(String message){
                         runOnUiThread(()->{
-                            if(wifiPairing==pairHolder[0] && wifiPairingStatus!=null)
+                            if(wifiPairing==session[0] && wifiPairingStatus!=null)
                                 wifiPairingStatus.setText(message);
                         });
                     }
                     @Override public void onPublicKey(String code){
                         runOnUiThread(()->{
-                            if(isFinishing() || wifiPairing==null)return;
+                            if(isFinishing() || wifiPairing!=session[0])return;
                             try{
                                 crypto.importPairingCode(code);
                                 peerCode.setText(code);
@@ -484,11 +487,13 @@ public final class RemoteSmsActivity extends Activity {
                     }
                     @Override public void onError(String message){
                         runOnUiThread(()->{
+                            if(wifiPairing!=session[0])return;
+                            stopWifiPairing();
                             if(wifiPairingStatus!=null)wifiPairingStatus.setText(message);
                         });
                     }
                 });
-            pairHolder[0]=pair;
+            session[0]=pair;
             wifiPairing=pair;
             wifiPairingStatus.setText("Starter lokal Wi-Fi-søk …");
             new Thread(()->{
@@ -507,12 +512,9 @@ public final class RemoteSmsActivity extends Activity {
         }catch(Exception ex){showFailure(ex);}
     }
 
-    private final WifiPairing[] pairHolder=new WifiPairing[1];
-
     private void stopWifiPairing(){
         WifiPairing pair=wifiPairing;
         wifiPairing=null;
-        pairHolder[0]=null;
         if(pair!=null)pair.stop();
         if(wifiPairingStatus!=null)
             wifiPairingStatus.setText("Wi-Fi-søk stoppet. SMS-paring er fortsatt tilgjengelig.");
