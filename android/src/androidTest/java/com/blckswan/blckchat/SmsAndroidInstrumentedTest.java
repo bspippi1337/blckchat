@@ -86,6 +86,44 @@ public final class SmsAndroidInstrumentedTest {
             app.getDrawable(R.drawable.blck_logo));
     }
 
+    @Test public void wifiPublicPairingParsesOriginalHttpsInviteSafely()
+        throws Exception {
+        String key=repeated('A',120);
+        String publicCode="BC42K|1|"+key;
+        String official="https://bspippi1337.github.io/blckchat/join.html#k="+key;
+        String received="BLCKCHAT 42: Invitasjon via SMS. "+official;
+        assertEquals(publicCode,WifiPairing.keyFromInvitation(official));
+        assertEquals(publicCode,WifiPairing.keyFromInvitation(received));
+        assertEquals(publicCode,WifiPairing.keyFromInvitation(publicCode));
+        assertEquals(publicCode,WifiPairing.keyFromInvitation(
+            "Innkommende: "+publicCode+" fra appen"));
+        assertNull(WifiPairing.keyFromInvitation(
+            "https://phishing.example/blckchat/join.html#k="+key));
+        assertNull(WifiPairing.keyFromInvitation(
+            "https://bspippi1337.github.io/blckchat/join.html#k=SHORT"));
+        assertNull(WifiPairing.keyFromInvitation("BC42K|1|BAD"));
+    }
+
+    @Test public void wifiPublicKeyLineIsStrictlyBoundedAndNeverAcceptsChat()
+        throws Exception {
+        String code="BC42K|1|"+repeated('A',120);
+        java.io.BufferedReader valid=new java.io.BufferedReader(
+            new java.io.StringReader(code+"\\n"));
+        assertEquals(code,WifiPairing.readPublicKey(valid));
+        boolean rejected=false;
+        try {
+            WifiPairing.readPublicKey(new java.io.BufferedReader(
+                new java.io.StringReader("PRIVATE_MESSAGE\\n")));
+        }catch(SecurityException expected){rejected=true;}
+        assertTrue(rejected);
+        rejected=false;
+        try {
+            WifiPairing.readPublicKey(new java.io.BufferedReader(
+                new java.io.StringReader(repeated('A',400)+"\\n")));
+        }catch(SecurityException expected){rejected=true;}
+        assertTrue("Oversized local public-key payload must fail closed",rejected);
+    }
+
     @Test public void realAndroidKeystoreEcdhWorks() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SmsE2ee e2ee=new SmsE2ee(context);
