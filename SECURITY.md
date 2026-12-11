@@ -45,6 +45,25 @@ gateway cannot prevent a compromised client from leaking plaintext.
 provide E2EE or remotely accessible chat, durable storage, GitHub transport,
 automatic OTP delivery, mobile sessions, or a production-ready API.**
 
+## Shared-Wi-Fi pairing: security boundary
+
+As of Android Alpha 0.6, first-run pairing can use an **opt-in**
+foreground-only Android NSD/mDNS advertisement and a local TCP public-key
+responder bound to a Wi-Fi IPv4 address. Public key exchange is **NOT
+authenticated**; DNS-SD announcements can be spoofed and a hostile peer on
+the same Wi-Fi could substitute an identity. Discovery must never set
+`safety_verified=true`. Both devices must still manually compare the
+identical safety code before any chat encryption is enabled.
+
+Discovery accepts a bounded 256-character ASCII public key, stops on
+activity exit or after 120 seconds, and does not transmit plaintext
+messages, phone numbers or private keys. The manifest now requests the
+normal INTERNET, ACCESS_NETWORK_STATE and CHANGE_WIFI_MULTICAST_STATE
+permissions for this optional LAN functionality. These permissions
+permit network access and **INTERNET is not a LAN-only sandbox**.
+No privileged carrier SMS permissions are requested. The SMS
+transport does not depend on Wi-Fi or mobile-data messaging.
+
 ## Experimental carrier-SMS E2EE client (not audited)
 
 Android SMS Alpha 2 now contains a manually operated two-device messaging path:

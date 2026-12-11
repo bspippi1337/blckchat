@@ -30,7 +30,24 @@ second-look nod to security culture, never a replacement for the product name.
 
 Branding does not change encryption or SMS handling; app version **0.4.1** includes the same prototype SMS transport with refreshed visuals.
 
-## Active Android build: REMOTE SMS Alpha 0.5.0
+## Active Android build: REMOTE SMS Alpha 0.6.0
+
+**Optional shared-Wi-Fi first pairing:** Phone A and Phone B each tap
+"FINN BLCKCHAT PÅ SAMME WI-FI". Android NSD/mDNS discovers a temporary
+peer service; a bounded IPv4 TCP responder shares only the public
+`BC42K|1|` identity. The discovered key is imported as **UNVERIFIED**.
+Both people must manually compare the safety code before sending any
+ciphertext. Wi-Fi setup is never required for the normal long-distance
+SMS transport. LAN discovery automatically stops after 120 seconds or
+when the Android activity is closed. INTERNET is a normal Android
+permission now requested for local sockets; the app still does **not**
+request SEND_SMS, READ_SMS or RECEIVE_SMS.
+
+**Fixed invitation import:** the app now accepts the full official
+`https://bspippi1337.github.io/blckchat/join.html#k=...` text in its
+key input, in addition to `BC42K|1|` or the custom app link.
+
+
 
 **Phone A (Admin) and Phone B can exchange encrypted SMS messages while in different locations.** Android 8+ is the minimum target. Android 10 uses a different ECDH key-storage model than Android 12+. An active SIM and standard SMS app are used; no common Wi-Fi, GitHub account or backend is needed for this two-phone trial.
 

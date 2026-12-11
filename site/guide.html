@@ -14,15 +14,18 @@
 <h2>1. Begge installerer appen</h2>
 <p>Etter installasjonen kan dere trykke «KJØR KRYPTO-SELVTEST PÅ DENNE TELEFONEN». Den kontrollerer at Android Keystore, nøkkelutveksling og krypteringen faktisk fungerer lokalt. En bestått selvtest erstatter ikke nøkkelverifisering med den andre personen.</p>
 <p>Åpne <a href="join.html">nedlastingssiden</a> på hver Android-telefon, trykk «Last ned BLCKCHAT SMS-test» og installer. Godta bare nødvendig installasjonstillatelse for denne offisielle lenken. Ikke slå av Play Protect. Start BLCKCHAT.</p>
-<h2>2. Phone A sender invitasjon</h2>
+<h2>2. Velg oppsett: Automatisk Wi-Fi eller SMS</h2>
+<p><strong>Samme Wi-Fi:</strong> Begge åpner BLCKCHAT og trykker «FINN BLCKCHAT PÅ SAMME WI-FI». Telefonene finner hverandre lokalt og bytter bare offentlige nøkler. Sjekk at begge viser identisk sikkerhetskode. Ikke bekreft koden automatisk; enheter på samme Wi-Fi er ikke nødvendigvis til å stole på. Søk avsluttes etter to minutter eller når man stopper det.</p>
+<p><strong>Ulike steder:</strong> Fortsett med SMS-invitasjonen nedenfor. Dere trenger aldri være på samme Wi-Fi for å sende krypterte SMS-er etterpå.</p>
+<h2>3. Phone A sender invitasjon (SMS-alternativet)</h2>
 <p>Skriv mobilnummeret til Phone B med landskode (for eksempel <code>+47…</code>). Trykk «SEND MIN OFFENTLIGE NØKKEL VIA SMS». SMS-appen åpnes med en invitasjonslenke. Trykk Send.</p>
-<h2>3. Phone B åpner den samme lenken igjen</h2>
+<h2>4. Phone B åpner samme SMS-lenke igjen</h2>
 <p>Phone B installerer først appen via lenken i SMS-en. Deretter åpner Phone B den <strong>samme SMS-lenken på nytt</strong>, trykker «Åpne BLCKCHAT med invitasjonen», og ser offentlig nøkkel ferdig utfylt i appen. Trykk «IMPORTER OFFENTLIG NØKKEL» for å godta nøkkelen som <em>uverifisert</em>.</p>
 <p>Phone B sender deretter sin egen SMS-invitasjonslenke tilbake til Phone A, som åpner den på samme måte. På dette tidspunktet må begge sammenligne sikkerhetskoden før kryptert meldingsutveksling aktiveres.</p>
-<p>Hvis en lenke ikke åpner appen, kan man i stedet kopiere <code>BC42K|1|…</code>-koden fra tekstfeltet og lime den inn manuelt. En nøkkel som er hentet fra SMS er ikke automatisk identitetsverifisert.</p>
-<h2>4. Bekreft sikkerhetskoden</h2>
+<p>Hvis en lenke ikke åpner appen, kan man kopiere hele HTTPS-lenken fra SMS-en inn i BLCKCHATs nøkkelfelt, eller kopiere <code>BC42K|1|…</code>-koden fra tekstfeltet. En nøkkel som er hentet fra SMS er ikke automatisk identitetsverifisert.</p>
+<h2>5. Bekreft sikkerhetskoden</h2>
 <p>Begge telefonene viser nå en sikkerhetskode. Ring hverandre via en kanal dere stoler på og sammenlign koden tegn for tegn. <strong>Hvis de ikke er identiske, stopp.</strong> Ikke kryss av for bekreftelse før de faktisk stemmer. Trykk deretter «Jeg har sammenlignet og bekreftet koden» på begge telefonene.</p>
-<h2>5. Send og les første krypterte melding</h2>
+<h2>6. Send og les første krypterte melding</h2>
 <p>Phone A skriver for eksempel «Testmelding 42» og trykker «SEND KRYPTERT SMS». BLCKCHAT lager kryptert tekst og åpner telefonens SMS-app med <strong>én del om gangen</strong>. Trykk «Send» i SMS-appen, gå tilbake til BLCKCHAT og trykk «BEKREFT DENNE SMS-DELEN». Hvis meldingen består av flere deler, åpnes neste automatisk etter bekreftelse. Hver del kan koste én SMS.</p>
 <p>Blir du avbrutt? Trykk «ÅPNE UTSENDING / NESTE SMS-DEL» senere. Appen husker den krypterte meldingen og hvilken del du sist bekreftet, også etter omstart. Den kan ikke selv kontrollere om SMS-en faktisk ble sendt. Ikke bekreft en del før du har sett at du trykket «Send».</p>
 <p>Phone B kopierer SMS-teksten som begynner med <code>BC42|1|…</code> inn i BLCKCHAT og trykker «DEKRYPTER / LEGG TIL SMS-DEL». Hvis flere deler ankommer, importeres de én av gangen, uansett rekkefølge. <strong>Klartekst vises først når alle delene er mottatt og kryptografien har godkjent meldingen.</strong> Gjenta deretter motsatt vei.</p>

@@ -42,11 +42,19 @@ Dette er ikke en sikkerhetsrevidert messenger. Android 8 eller nyere støttes n�
 <h2 style="margin-top:0">Åpne nøkkelen i appen</h2>
 <p>Har du installert appen? Trykk knappen for å åpne BLCKCHAT med Phone A sin offentlige nøkkel ferdig utfylt. Du må fortsatt trykke «Importer» og sammenligne sikkerhetskoden over en telefonsamtale før kryptering aktiveres.</p>
 <a id="pair-open-app" href="#" class="button primary">Åpne BLCKCHAT med invitasjonen</a>
+<p class="helper">Nettleseren videresender ikke alltid HTTPS-invitasjonslenken automatisk til Android-appen. Hvis «Åpne BLCKCHAT» ikke fungerer, kan du kopiere <strong>hele HTTPS-lenken</strong> til appens nøkkelfelt og trykke «Importer», eller kopiere nøkkelen nedenfor.</p>
 <p id="pair-fallback" class="helper">Hvis Android ikke åpner appen automatisk, trykk «Kopier offentlig nøkkel». Åpne deretter BLCKCHAT selv, lim den inn i feltet «LIM INN MOTTAKERS BC42K-KODE» og trykk «Importer». Sikkerhetskoden må fortsatt sammenlignes over telefon.</p>
 <button type="button" class="button secondary" id="pair-copy-key">Kopier offentlig nøkkel</button>
 <p id="pair-copy-status" class="helper" role="status" aria-live="polite"></p>
 <label class="helper" for="pair-key-text" id="pair-key-label" hidden>Offentlig nøkkelkode, kan markeres og kopieres manuelt:</label>
 <textarea id="pair-key-text" rows="3" readonly hidden aria-label="Offentlig BLCKCHAT nøkkelkode" spellcheck="false" autocapitalize="off" autocomplete="off" style="width:100%;min-height:92px;margin-top:8px;padding:12px;border:1px solid #344550;border-radius:12px;color:#e5f4ef;background:#101b22;overflow-wrap:anywhere"></textarea>
+</section>
+<section class="panel" style="margin:25px 0" aria-labelledby="wifi-setup">
+  <p class="kicker">VALGFRITT · WI-FI QUICK PAIRING</p>
+  <h2 id="wifi-setup">Første oppsett uten SMS-koder</h2>
+  <p>Hvis Phone A og Phone B er på samme Wi-Fi, kan begge åpne BLCKCHAT og trykke «FINN BLCKCHAT PÅ SAMME WI-FI». Appene oppdager hverandre og henter bare de offentlige nøklene automatisk. Deretter må sikkerhetskoden sammenlignes og godkjennes på begge telefoner. Denne oppdagelsen er ikke autentisert.</p>
+  <p>Er dere på ulike steder, fungerer den opprinnelige SMS-invitasjonen som før. Ingen felles Wi-Fi kreves for å sende krypterte SMS-er etter paringen.</p>
+  <p>Wi-Fi-søk er frivillig, aktivt i maksimalt to minutter og trenger lokal nettverkstilgang. Appen bruker ikke Wi-Fi for å sende selve chatmeldingene i denne utgaven.</p>
 </section>
 <section class="portal-help">
 <h2>Deretter: send og les meldinger</h2>
