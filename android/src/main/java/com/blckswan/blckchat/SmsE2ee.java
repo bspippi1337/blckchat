@@ -2,9 +2,6 @@ package com.blckswan.blckchat;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Build;
-import android.security.keystore.KeyGenParameterSpec;
-import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import java.io.ByteArrayOutputStream;
 import java.math.BigInteger;
@@ -12,7 +9,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyFactory;
 import java.security.KeyPairGenerator;
-import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.security.PublicKey;
 import java.security.SecureRandom;
@@ -38,10 +34,11 @@ import javax.crypto.spec.SecretKeySpec;
  * no automatic SMS reception, and no audit. Both users MUST compare
  * the same safety code by an independent, trusted call before exchange.
  *
- * Android 12+ only. Fail closed if AndroidKeyStore ECDH is unavailable.
+ * API 31+ uses non-exportable hardware/provider-backed Keystore ECDH.
+ * Android 8-11 uses software P-256 with a Keystore AES-GCM wrapped private
+ * key: weaker in-memory isolation. Both paths use the same wire protocol.
  */
 public final class SmsE2ee {
-    private static final String ALIAS="blckchat42_sms_ecdh_p256_v1";
     private static final String PREF="blckchat42_sms_peers_v1";
     private static final String PEER="verified_peer_public";
     private static final String VERIFIED="safety_verified";
@@ -55,29 +52,14 @@ public final class SmsE2ee {
     private final SharedPreferences store;
     private final SmsReplayStore replay;
     private final ECPublicKey publicKey;
+    private final SmsIdentityStore identity;
 
     public SmsE2ee(Context ctx) throws Exception {
-        if(Build.VERSION.SDK_INT<31)
-            throw new IllegalStateException("SMS-kryptering krever Android 12 eller nyere");
         app=ctx.getApplicationContext();
         store=app.getSharedPreferences(PREF,Context.MODE_PRIVATE);
         replay=new SmsReplayStore(app);
-        KeyStore ks=KeyStore.getInstance("AndroidKeyStore");
-        ks.load(null);
-        if(!ks.containsAlias(ALIAS)) {
-            KeyPairGenerator gen=KeyPairGenerator.getInstance("EC","AndroidKeyStore");
-            KeyGenParameterSpec spec=new KeyGenParameterSpec.Builder(ALIAS,
-                KeyProperties.PURPOSE_AGREE_KEY)
-                .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
-                .setUserAuthenticationRequired(false)
-                .build();
-            gen.initialize(spec);
-            gen.generateKeyPair();
-        }
-        java.security.cert.Certificate cert=ks.getCertificate(ALIAS);
-        if(cert==null || !(cert.getPublicKey() instanceof ECPublicKey))
-            throw new IllegalStateException("Android Keystore mangler EC-identitet");
-        publicKey=(ECPublicKey)cert.getPublicKey();
+        identity=new SmsIdentityStore(app);
+        publicKey=identity.publicKey();
         // A restored preferences file must not silently trust a replaced
         // or regenerated Android Keystore identity.
         String current=encode(publicKey.getEncoded());
@@ -230,14 +212,7 @@ public final class SmsE2ee {
         KeyPair ephemeral=generator.generateKeyPair();
         byte[] mine=publicKey.getEncoded();
         byte[] other=ephemeral.getPublic().getEncoded();
-        KeyStore ks=KeyStore.getInstance("AndroidKeyStore");
-        ks.load(null);
-        java.security.PrivateKey persistent=(java.security.PrivateKey)ks.getKey(ALIAS,null);
-        if(persistent==null)throw new SecurityException("Android Keystore-nøkkel mangler");
-        KeyAgreement left=KeyAgreement.getInstance("ECDH","AndroidKeyStore");
-        left.init(persistent);
-        left.doPhase(ephemeral.getPublic(),true);
-        byte[] a=left.generateSecret();
+        byte[] a=identity.agree(ephemeral.getPublic());
         KeyAgreement right=KeyAgreement.getInstance("ECDH");
         right.init(ephemeral.getPrivate());
         right.doPhase(publicKey,true);
@@ -279,14 +254,7 @@ public final class SmsE2ee {
     private byte[] deriveKey(byte[] senderPublic) throws Exception {
         if(!verified())throw new SecurityException("Sammenlign sikkerhetskoden først");
         byte[] peer=peerBytes();
-        java.security.KeyStore ks=KeyStore.getInstance("AndroidKeyStore");
-        ks.load(null);
-        java.security.PrivateKey privateKey=(java.security.PrivateKey)ks.getKey(ALIAS,null);
-        if(privateKey==null)throw new SecurityException("Lokal nøkkel mangler");
-        KeyAgreement agreement=KeyAgreement.getInstance("ECDH","AndroidKeyStore");
-        agreement.init(privateKey);
-        agreement.doPhase(parsePublic(peer),true);
-        byte[] shared=agreement.generateSecret();
+        byte[] shared=identity.agree(parsePublic(peer));
         try {
             return SmsCryptoPrimitives.directionKey(shared,
                 publicKey.getEncoded(),peer,senderPublic);
