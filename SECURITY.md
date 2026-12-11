@@ -49,8 +49,14 @@ automatic OTP delivery, mobile sessions, or a production-ready API.**
 
 Android SMS Alpha 2 now contains a manually operated two-device messaging path:
 
-- Android 12+ Keystore-generated P-256 ECDH identity; private key cannot be
-  exported through the app, and the app fails closed if the provider is absent.
+- Android 12+ (API 31+) uses Keystore-generated P-256 ECDH with a
+  non-exportable long-term private key.
+- Android 8–11 (API 26–30, including Huawei P30 Pro with Android 10/EMUI 12)
+  uses software-generated P-256 ECDH; the PKCS#8 private key is wrapped
+  with a separate Keystore AES-256-GCM secret before app-private storage.
+  **This is weaker than direct Keystore ECDH**: the ECDH private key can
+  exist in process memory on legacy devices. Hardware backing of AES
+  wrapping depends on the device. Missing or corrupted keys fail closed.
 - Peer public keys exchanged as SMS records. Neither identity is trusted
   until both users independently compare and confirm the identical safety
   code. Silent public-key replacement is blocked.

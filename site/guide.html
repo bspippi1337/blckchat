@@ -9,7 +9,7 @@
 <main class="doc shell">
 <p class="kicker">BRUKSANVISNING / REMOTE SMS ALPHA</p>
 <h1>To telefoner. To steder. Samme samtale.</h1>
-<p>Dette er testutgaven for <strong>Phone A (Admin)</strong> og <strong>Phone B</strong>. Den bruker vanlige SMS-er og krever ikke at telefonene er på samme Wi-Fi. Begge må ha Android 12 eller nyere.</p>
+<p>Dette er testutgaven for <strong>Phone A (Admin)</strong> og <strong>Phone B</strong>. Den bruker vanlige SMS-er og krever ikke at telefonene er på samme Wi-Fi. Begge må ha Android 8 eller nyere. Huawei P30 Pro med EMUI 12/Android 10 bruker kompatibilitetsmodus.</p>
 <p class="notice"><strong>Før dere starter:</strong> Dette er en eksperimentell, ennå ikke sikkerhetsrevidert krypteringsløsning. Ikke bruk den til sensitive meldinger. Telefonnumre og tidspunkt skjules ikke for mobiloperatøren. Telefonenes offentlige nøkler må verifiseres ved å sammenligne sikkerhetskoden via en uavhengig telefonsamtale.</p>
 <h2>1. Begge installerer appen</h2>
 <p>Etter installasjonen kan dere trykke «KJØR KRYPTO-SELVTEST PÅ DENNE TELEFONEN». Den kontrollerer at Android Keystore, nøkkelutveksling og krypteringen faktisk fungerer lokalt. En bestått selvtest erstatter ikke nøkkelverifisering med den andre personen.</p>
@@ -31,7 +31,7 @@
 <p>BLCKCHAT låser også et uavklart SMS-utkast til både telefonnummeret og den verifiserte nøkkelidentiteten. Du får en advarsel hvis du prøver å bytte mottaker midt i en sending.</p>
 <h2>Test gjennomføringen sammen</h2><p>Bruk <a href="test.html">BLCKCHATs felt-testliste</a> mens Phone A og Phone B utveksler meldinger. Dere kan krysse av for vellykkede trinn og kopiere en anonym testrapport uten telefonnummer eller nøkkelinformasjon.</p>
 <h2>Om noe ikke virker</h2><p><strong>Android nekter å oppdatere APK-en:</strong> Tidlige testbygg kan være signert med ulike utviklernøkler. Avinstaller den forrige testappen før du installerer den nye. Da må nøkkelparing og sikkerhetskontroll gjøres på nytt.</p>
-<p><strong>«Kunne ikke starte kryptering»:</strong> Android 12 eller nyere og en fungerende Android Keystore ECDH-leverandør er nødvendig. Det finnes ingen usikker fallback.</p>
+<p><strong>«Kunne ikke starte kryptering»:</strong> På Android 10 kreves fungerende Android Keystore AES-GCM for kryptert lagring av den private ECDH-nøkkelen. Hvis nøkkelen ikke kan åpnes, stopper appen i stedet for å bruke ukryptert lagring.</p>
 <p><strong>«En annen mottaker er allerede paret»:</strong> Bare én verifisert kontakt støttes i denne første testen. Bruk «FJERN PARING» hvis du bevisst vil bytte kontakt. Det krever ny sikkerhetskontroll.</p>
 <p><strong>«Melding mottatt, 1 av 3 deler»:</strong> Meldingen er ikke klar ennå. Hvis SMS-appen viser delene som separate meldinger, lim inn én komplett BC42-del av gangen. Appen husker krypterte deler også etter omstart, i opptil 48 timer. Hvis SMS-appen allerede har satt dem sammen, lim inn hele teksten.</p>
 <p><strong>«Meldingen er ufullstendig eller skadet»:</strong> En del kan mangle, ha blitt endret eller inneholde feil tegn. Kopier delene nøyaktig. Prøv «SLETT UFERDIGE SMS-DELER» hvis en feil del blokkerer ny import. Lange meldinger kan koste flere SMS-er.</p>

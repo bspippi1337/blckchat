@@ -18,7 +18,7 @@
 <h1>Du er invitert til å teste BLCKCHAT.</h1>
 <p class="lede">Dere trenger ikke være på samme Wi-Fi. Appen bruker vanlige SMS-er, men krypterer meldingsinnholdet på telefonen før sending.</p>
 <div class="status" role="status"><strong>Eksperimentell prøveversjon.</strong>
-Dette er ikke en sikkerhetsrevidert messenger. Begge telefonene trenger Android 12 eller nyere. Ikke bruk appen til sensitive samtaler ennå. SMS-operatøren ser telefonnumre og tidspunkt, men ikke innholdet i en korrekt kryptert melding.</div>
+Dette er ikke en sikkerhetsrevidert messenger. Android 8 eller nyere støttes nå, også Huawei P30 Pro med Android 10 / EMUI 12. På Android 8–11 ligger den private ECDH-nøkkelen kortvarig i appens minne under bruk, og er beskyttet ved lagring med Android Keystore AES-GCM. Ikke bruk appen til sensitive samtaler ennå. SMS-operatøren ser telefonnumre og tidspunkt, men ikke innholdet i en korrekt kryptert melding.</div>
 
 <div class="steps portal-steps">
 <section class="portal-step">
@@ -56,7 +56,7 @@ Dette er ikke en sikkerhetsrevidert messenger. Begge telefonene trenger Android 
 <details><summary>Må jeg ha GitHub-konto eller BankID?</summary><p>Nei. Ingen av delene trengs for SMS-testen.</p></details>
 <details><summary>Er dette ende-til-ende-kryptert?</summary><p>Testutgaven har direkte nøkkelutveksling mellom to Android-enheter og AES-GCM-kryptering av meldinger. Kontaktens identitet er ikke trygg før begge har sammenlignet sikkerhetskoden. Løsningen mangler ratchet/forward secrecy og uavhengig sikkerhetsrevisjon, og må ikke forveksles med en moden sikker messenger.</p></details>
 <details><summary>Hvorfor må jeg kopiere SMS-tekst?</summary><p>Vi ønsker ikke å kreve generell SMS-lesetilgang i testutgaven. Derfor skjer mottak foreløpig ved kopiering eller Androids Del-funksjon.</p></details>
-<details><summary>Hvorfor kreves Android 12?</summary><p>Første test bruker ECDH-nøkler i Android Keystore, støttet fra Android 12. Eldre enheter får en tydelig feilmelding og får ikke usikker fallback.</p></details>
+<details><summary>Fungerer Huawei P30 Pro med EMUI 12?</summary><p>Ja, BLCKCHAT 0.5 har en egen Android 10-modus. EMUI 12 på P30 Pro kan være basert på Android 10 (API 29). Den private ECDH-nøkkelen lagres kryptert med en egen AES-GCM-nøkkel i Android Keystore. På Android 12+ brukes direkte ECDH i Keystore. Android 10-modusen har svakere isolasjon av nøkkelen under bruk og er ikke uavhengig sikkerhetsrevidert. Kjør KRYPTO-SELVTEST før dere utveksler nøkler.</p></details>
 <details><summary>Kan iPhone bruke APK-en?</summary><p>Nei. Denne filen er kun for Android. iOS-versjonen gjenstår.</p></details>
 </section>
 <p class="fine">Utviklingsbygg ·

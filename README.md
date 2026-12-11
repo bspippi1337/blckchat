@@ -30,13 +30,25 @@ second-look nod to security culture, never a replacement for the product name.
 
 Branding does not change encryption or SMS handling; app version **0.4.1** includes the same prototype SMS transport with refreshed visuals.
 
-## Active Android build: REMOTE SMS Alpha 2
+## Active Android build: REMOTE SMS Alpha 0.5.0
 
-**Phone A (Admin) and Phone B can exchange encrypted SMS messages while in different locations.** Android 12+ is required for the Android Keystore P-256 ECDH implementation. An active SIM and standard SMS app are used; no common Wi-Fi, GitHub account or backend is needed for this two-phone trial.
+**Phone A (Admin) and Phone B can exchange encrypted SMS messages while in different locations.** Android 8+ is the minimum target. Android 10 uses a different ECDH key-storage model than Android 12+. An active SIM and standard SMS app are used; no common Wi-Fi, GitHub account or backend is needed for this two-phone trial.
 
 [**Install the experimental SMS APK**](https://bspippi1337.github.io/blckchat/join.html)
 · [**Simple Norwegian setup**](https://bspippi1337.github.io/blckchat/guide.html)
 · [**GitHub Actions APK**](https://github.com/bspippi1337/blckchat/actions/workflows/android-test.yml)
+
+
+**Android 10 / Huawei P30 Pro compatibility (experimental):** On API 26-30,
+P-256 ECDH keys are generated in software and the PKCS#8 private key is
+encrypted with a separate non-exportable Android Keystore AES-256-GCM key
+before storage. The private ECDH key temporarily exists in app process
+memory during key agreement. On API 31+, the original Keystore ECDH
+provider is used without exporting the key. Both variants share the same
+BC42 SMS framing, safety-code comparison, HKDF and AES-GCM message format.
+This is not a security audit or a promise of hardware-backed ECDH on
+Android 10. If the wrapping key disappears or decryption fails, the app
+fails closed and pairing must be re-established.
 
 The first SMS link carries only the administrator's **public** key in a URL fragment. The recipient installs the app, reopens the SMS link, then imports the prefilled public key and sends back their own public key. Both devices MUST compare a security code independently before activating encryption. Android's standard SMS app sends ciphertext, and recipients manually paste/share the encrypted SMS to BLCKCHAT for decryption. The C11 SMS frame layer handles packet framing.
 
